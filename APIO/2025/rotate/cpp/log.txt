@@ -1,0 +1,6 @@
+Initial energy: 50000
+
+rotate([1], 67500)
+v <- [5000, 30000, 37500]
+New energy: 50000
+
