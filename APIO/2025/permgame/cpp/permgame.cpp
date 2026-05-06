@@ -107,9 +107,29 @@ int task3(int m, int e, vector<int> u, vector<int> v, int n, vector<int> p) {
     return get_score(p);
 }
 
+int task4(int m, int e, vector<int> u, vector<int> v, int n, vector<int> p) {
+    while(true) {
+        auto cycs = decomp(p);
+        bool done = true;
+        for(auto c : cycs) {
+            if(c.size()%2 == 0) continue;
+            done = false;
+            vector<int> t(m);
+            t[0] = c[0];
+            t[1] = c[1];
+            t[2] = c[2];
+            int i = Bob(t);
+            swap(p[t[u[i]]], p[t[v[i]]]);
+        }
+        if(done) break;
+    }
+    return get_score(p);
+}
+
 int Alice(int m, int e, vector<int> u, vector<int> v, int n, vector<int> p) {
     if(m == 2) return task1(m, e, u, v, n, p);
     else if(e > m) return task2(m, e, u, v, n, p);
     else if(e == m-1) return task3(m, e, u, v, n, p);
+    else if(e == 3 && m == 3) return task4(m, e, u, v, n, p);
     else assert(0);
 }
