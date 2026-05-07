@@ -126,10 +126,61 @@ int task4(int m, int e, vector<int> u, vector<int> v, int n, vector<int> p) {
     return get_score(p);
 }
 
+int task5(int m, int e, vector<int> u, vector<int> v, int n, vector<int> p) {
+    vector<int> deg(m);
+    for(int i = 0; i < e; i++) deg[u[i]]++, deg[v[i]]++;
+
+    for(int i = 0; i < m; i++) {
+        if(deg[i] > 2) return get_score(p);
+    }
+
+    auto BobAct = [&](vector<int> t) {
+        int i = Bob(t);
+        swap(p[t[u[i]]], p[t[v[i]]]);
+    };
+
+    while(true) {
+        auto cycs = decomp(p);
+        bool done = true;
+        int u2, v2, u3, v3;
+        u2 = v2 = u3 = v3 = -1;
+        for(auto c : cycs) {
+            if(c.size() > 4) {
+                done = false;
+                BobAct({c[0], c[1], c[2], c[4]});
+            } else if(c.size() == 4) {
+                done = false;
+                BobAct({c[0], c[1], c[2], c[3]});
+            } else if(c.size() == 3) {
+                if(u3 < 0) {
+                    u3 = c[0];
+                    v3 = c[1];
+                } else {
+                    done = false;
+                    BobAct({u3, v3, c[0], c[1]});
+                    u3 = v3 = -1;
+                }
+            } else if(c.size() == 2) {
+                if(u2 < 0) {
+                    u2 = c[0];
+                    v2 = c[1];
+                } else {
+                    done = false;
+                    BobAct({u2, v2, c[0], c[1]});
+                    u2 = v2 = -1;
+                }
+            } else assert(0);
+        }
+        if(done) break;
+    }
+    return get_score(p);
+}
+
 int Alice(int m, int e, vector<int> u, vector<int> v, int n, vector<int> p) {
     if(m == 2) return task1(m, e, u, v, n, p);
     else if(e > m) return task2(m, e, u, v, n, p);
     else if(e == m-1) return task3(m, e, u, v, n, p);
     else if(e == 3 && m == 3) return task4(m, e, u, v, n, p);
+    else if(e == 4 && m == 4) return task5(m, e, u, v, n, p);
     else assert(0);
 }
