@@ -1,4 +1,4 @@
-#if !defined (EVAL) && !defined (ONLINE_JUDGE)
+#ifdef LOCAL
 #include "grader.cpp"
 #endif
 
@@ -36,151 +36,158 @@ vector<vector<int>> decomp(vector<int> p)
     return res;
 }
 
-vector<int> get_path(vector<vector<int>>& g)
+vector<int> bfs(int s, int m, int e, vector<int> u, vector<int> v)
 {
-    int st = -1;
-    for(int i = 0; i < g.size(); i++) {
-        if(g[i].size() == 1) {
-            st = i;
-        }
-    }
-    assert(st != -1);
-    vector<int> path = {st};
-    int i = g[st][0];
-    int j = st;
-    while(g[i].size() > 1) {
-        path.push_back(i);
-        int oldi = i;
-        i = g[i][0] + g[i][1] - j;
-        j = oldi;
-    }
-    path.push_back(i);
-    return path;
-}
-
-int task1(int m, int e, vector<int> u, vector<int> v, int n, vector<int> p) {
-    while(true) {
-        int j = -1;
-        for(int i = 0; i < n; i++) {
-            if(p[i] != i) j = i;
-        }
-        if(j < 0) break;
-        vector<int> t = {j, p[j]};
-        Bob(t);
-        swap(p[j], p[p[j]]);
-    }
-    return n;
-}
-
-int task2(int m, int e, vector<int> u, vector<int> v, int n, vector<int> p) {
-    return get_score(p);
-}
-
-int task3(int m, int e, vector<int> u, vector<int> v, int n, vector<int> p) {
     vector<vector<int>> g(m);
     for(int i = 0; i < e; i++) {
         g[u[i]].push_back(v[i]);
         g[v[i]].push_back(u[i]);
     }
-
-    for(int i = 0; i < m; i++) {
-        // the graph is not path
-        if(g[i].size() > 2) return get_score(p);
-    }
-
-    auto path = get_path(g);
-
-    while(true) {
-        auto cycs = decomp(p);
-        vector<int> t(m);
-        int q = 0;
-        for(auto c : cycs) {
-            for(auto i : c) {
-                if(q < m) t[q++] = i;
-            }
+    vector<char> vst(m);
+    vector<int> res;
+    queue<int> q;
+    q.push(s); vst[s] = true;
+    while(q.size()) {
+        int now = q.front(); q.pop();
+        res.push_back(now);
+        for(auto nxt : g[now]) {
+            if(vst[nxt] || q.size() >= 1) continue;
+            vst[nxt] = true;
+            q.push(nxt);
         }
-        if(q == m) {
-            int i = Bob(t);
-            swap(p[t[u[i]]], p[t[v[i]]]);
-        } else break;
     }
-    return get_score(p);
-}
-
-int task4(int m, int e, vector<int> u, vector<int> v, int n, vector<int> p) {
-    while(true) {
-        auto cycs = decomp(p);
-        bool done = true;
-        for(auto c : cycs) {
-            if(c.size()%2 == 0) continue;
-            done = false;
-            vector<int> t(m);
-            t[0] = c[0];
-            t[1] = c[1];
-            t[2] = c[2];
-            int i = Bob(t);
-            swap(p[t[u[i]]], p[t[v[i]]]);
-        }
-        if(done) break;
-    }
-    return get_score(p);
-}
-
-int task5(int m, int e, vector<int> u, vector<int> v, int n, vector<int> p) {
-    vector<int> deg(m);
-    for(int i = 0; i < e; i++) deg[u[i]]++, deg[v[i]]++;
-
-    for(int i = 0; i < m; i++) {
-        if(deg[i] > 2) return get_score(p);
-    }
-
-    auto BobAct = [&](vector<int> t) {
-        int i = Bob(t);
-        swap(p[t[u[i]]], p[t[v[i]]]);
-    };
-
-    while(true) {
-        auto cycs = decomp(p);
-        bool done = true;
-        int u2, v2, u3, v3;
-        u2 = v2 = u3 = v3 = -1;
-        for(auto c : cycs) {
-            if(c.size() > 4) {
-                done = false;
-                BobAct({c[0], c[1], c[2], c[4]});
-            } else if(c.size() == 4) {
-                done = false;
-                BobAct({c[0], c[1], c[2], c[3]});
-            } else if(c.size() == 3) {
-                if(u3 < 0) {
-                    u3 = c[0];
-                    v3 = c[1];
-                } else {
-                    done = false;
-                    BobAct({u3, v3, c[0], c[1]});
-                    u3 = v3 = -1;
-                }
-            } else if(c.size() == 2) {
-                if(u2 < 0) {
-                    u2 = c[0];
-                    v2 = c[1];
-                } else {
-                    done = false;
-                    BobAct({u2, v2, c[0], c[1]});
-                    u2 = v2 = -1;
-                }
-            } else assert(0);
-        }
-        if(done) break;
-    }
-    return get_score(p);
+    return res;
 }
 
 int Alice(int m, int e, vector<int> u, vector<int> v, int n, vector<int> p) {
-    if(m == 2) return task1(m, e, u, v, n, p);
-    else if(e > m) return task2(m, e, u, v, n, p);
-    else if(e == m-1) return task3(m, e, u, v, n, p);
-    else if(e == 3 && m == 3) return task4(m, e, u, v, n, p);
-    else if(e == 4 && m == 4) return task5(m, e, u, v, n, p);
-    else assert(0);
+    vector<int> deg(m);
+    for(int i = 0; i < e; i++) deg[u[i]]++, deg[v[i]]++;
+    for(int i = 0; i < m; i++) if(deg[i] > 2) return get_score(p);
+    bool is_path = *min_element(deg.begin(), deg.end()) == 1;
+
+    if(get_score(p) >= n-m+1) return get_score(p);
+
+    vector<int> order;
+    auto BobAct = [&](vector<int> t) {
+        vector<int> tt(m);
+        for(int i = 0; i < m; i++) tt[order[i]] = t[i];
+        int i = Bob(tt);
+        swap(p[tt[u[i]]], p[tt[v[i]]]);
+    };
+
+    if(is_path) {
+        auto s = min_element(deg.begin(), deg.end()) - deg.begin();
+        order = bfs(s, m, e, u, v);
+    } else {
+        order = bfs(0, m, e, u, v);
+    }
+
+    if(is_path && m == 2) {
+        while(true) {
+            auto cycs = decomp(p);
+            vector<int> t;
+            for(auto c : cycs) t.insert(t.end(), c.begin(), c.end());
+            if(t.size() >= m) BobAct(t);
+            else break;
+        }
+        return n;
+    }
+
+    if(is_path || (m%2 == 0 && get_score(p) == n-m)) {
+        while(true) {
+            auto cycs = decomp(p);
+            vector<int> t;
+            for(auto c : cycs) t.insert(t.end(), c.begin(), c.end());
+            if(t.size() >= m) BobAct(t);
+            else break;
+        }
+        return n-m+1;
+    } else {
+        if(m%2 == 0) {
+            while(true) {
+                auto cycs = decomp(p);
+                bool done = true;
+                vector<vector<int>> remains;
+                for(auto c : cycs) {
+                    if(c.size() == m) {
+                        done = false;
+                        BobAct(c);
+                    }
+                    else if(c.size() > m+1) {
+                        int s = c.size();
+                        vector<int> t;
+                        int cur = 0;
+                        t.push_back(c[cur]);
+                        for(int i = 0; i < m/2-1; i++) {
+                            if(cur % (2*(s-m)-2) == 0) cur += s-m;
+                            else cur++;
+                            t.push_back(c[cur]);
+                        }
+                        cur++;
+                        t.push_back(c[cur]);
+
+                        cur -= s-m;
+                        t.push_back(c[cur]);
+                        for(int i = 0; i < m/2-2; i++) {
+                            if(cur % (2*(s-m)-2) == 1) cur -= s-m;
+                            else cur--;
+                            t.push_back(c[cur]);
+                        }
+                        done = false;
+                        BobAct(t);
+                    } else {
+                        remains.push_back(c);
+                    }
+                }
+                vector<int> t;
+                for(auto c : remains) {
+                    int s = min<int>(c.size(), m-1);
+                    t.insert(t.end(), c.begin(), c.begin()+s);
+                }
+                if(t.size() >= m) {
+                    done = false;
+                    BobAct(t);
+                }
+                if(done) break;
+            }
+            return n-m-1;
+        } else {
+            while(true) {
+                auto cycs = decomp(p);
+                bool done = true;
+                vector<vector<int>> odd, even;
+                for(auto c : cycs) {
+                    if(c.size() == m) {
+                        done = false;
+                        BobAct(c);
+                    }
+                    else if(c.size() > m && c.size()%2 == 1) {
+                        done = false;
+                        swap(c[m-1], c[m]);
+                        BobAct(c);
+                    }
+                    else if(c.size()%2 == 0) even.push_back(c);
+                    else odd.push_back(c);
+                }
+                if(odd.size()) {
+                    vector<int> t;
+                    t.insert(t.end(), odd[0].begin(), odd[0].end());
+                    for(int i = 0; i < even.size() && t.size() < m; i++)
+                        t.insert(t.end(), even[i].begin(), even[i].end());
+                    for(int i = 1; i+1 < odd.size() && t.size() < m; i++) {
+                        t.push_back(odd[i][0]);
+                        t.push_back(odd[i+1][0]);
+                        t.insert(t.end(), odd[i].begin()+1, odd[i].end());
+                        t.insert(t.end(), odd[i+1].begin()+1, odd[i+1].end());
+                    }
+                    if(t.size() >= m) {
+                        done = false;
+                        BobAct(t);
+                    }
+                }
+                if(done) break;
+            }
+        }
+    }
+    return get_score(p);
 }
